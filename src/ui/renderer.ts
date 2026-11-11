@@ -1,9 +1,10 @@
 import { stdout } from "node:process";
 
 import type { Game, GameStats } from "../core/game.ts";
-import { Matrix } from "../core/matrix.ts";
+import { Matrix, type Position } from "../core/matrix.ts";
 import type { Tetromino } from "../core/tetromino.ts";
 import { wrap } from "../utils/number.ts";
+import type { LineClearAnimation } from "./animations/line-clear.ts";
 
 const MATRIX_BORDER_ORIGIN_X = 23;
 
@@ -72,10 +73,12 @@ function printStats({ fullLineCount: fullLineCnt, score }: Readonly<GameStats>):
 
 const MINO_SPRITE = "[]";
 
-function printMatrix(matrix: Readonly<Matrix>): void {
+function printMatrix(matrix: Readonly<Matrix>, animation?: Readonly<LineClearAnimation>): void {
   for (let y = 0; y < Matrix.ROW_COUNT; y++) {
     for (let x = 0; x < Matrix.COLUMN_COUNT; x++) {
-      if (matrix.isCellEmpty({ x, y })) {
+      const pos: Position = { x, y };
+
+      if (matrix.isCellEmpty(pos) || animation?.isCellVisible(pos) === false) {
         continue;
       }
 
@@ -97,11 +100,11 @@ const TETROMINO_PREVIEW_OFFSET_X = -16;
 const TETROMINO_PREVIEW_ORIGIN_X = MATRIX_BORDER_ORIGIN_X + TETROMINO_PREVIEW_OFFSET_X;
 const TETROMINO_PREVIEW_ORIGIN_Y = 12;
 
-export function render(game: Readonly<Game>): void {
+export function render(game: Readonly<Game>, animation?: Readonly<LineClearAnimation>): void {
   printLayout();
 
   printStats(game.getStats());
-  printMatrix(game.matrix);
+  printMatrix(game.matrix, animation);
 
   if (!game.isOver) {
     printTetromino(game.currentTetromino, MATRIX_ORIGIN_X, MATRIX_ORIGIN_Y);

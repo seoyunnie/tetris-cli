@@ -1,4 +1,5 @@
 import type { Game } from "./core/game.ts";
+import { LineClearAnimation } from "./ui/animations/line-clear.ts";
 import { render } from "./ui/renderer.ts";
 
 const MS_PER_SECOND = 1000;
@@ -15,6 +16,8 @@ export class GameLoop {
 
   #gravityAccumulator = 0;
   #renderAccumulator = 0;
+
+  #lineClearAnimation: LineClearAnimation | undefined;
 
   readonly #onShutdown: () => void;
 
@@ -38,16 +41,28 @@ export class GameLoop {
     this.#gravityAccumulator += dt;
     this.#renderAccumulator += dt;
 
-    while (this.#gravityAccumulator >= GameLoop.#GRAVITY_INTERVAL_MS) {
-      if (!this.#game.isOver) {
-        this.#game.moveDown();
-      }
+    if (this.#game.isClearingLines) {
+      this.#lineClearAnimation ??= new LineClearAnimation(this.#game.lineClearRows.toReversed());
 
-      this.#gravityAccumulator -= GameLoop.#GRAVITY_INTERVAL_MS;
+      this.#lineClearAnimation.advance(dt);
+
+      if (this.#lineClearAnimation.isComplete) {
+        this.#game.completeLineClear();
+
+        this.#lineClearAnimation = undefined;
+      }
+    } else {
+      while (this.#gravityAccumulator >= GameLoop.#GRAVITY_INTERVAL_MS) {
+        if (!this.#game.isOver) {
+          this.#game.moveDown();
+        }
+
+        this.#gravityAccumulator -= GameLoop.#GRAVITY_INTERVAL_MS;
+      }
     }
 
     if (this.#renderAccumulator >= GameLoop.#FRAME_DURATION_MS) {
-      render(this.#game);
+      render(this.#game, this.#lineClearAnimation);
 
       this.#renderAccumulator %= GameLoop.#FRAME_DURATION_MS;
     }
